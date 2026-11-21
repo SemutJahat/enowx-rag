@@ -45,7 +45,7 @@ export function StepWelcome({ cfg, env, onNext, onApply }: StepProps & { onApply
   return (
     <div className="card">
       <div className="card-head">
-        <h2>Set up this enowx-rag server</h2>
+        <h2>Set up this D-RAG server</h2>
         <span className="step-badge mono">1 / 6</span>
       </div>
       <div className="card-body">

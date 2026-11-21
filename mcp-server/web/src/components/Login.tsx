@@ -15,10 +15,10 @@ export function Brand() {
   return (
     <div className="brand">
       <div className="brand-mark">
-        <img className="brand-img brand-img-light" src="/icon-light-512.png" alt="enowx-rag" />
+        <img className="brand-img brand-img-light" src="/icon-light-512.png" alt="D-RAG" />
         <img className="brand-img brand-img-dark" src="/icon-dark-512.png" alt="" aria-hidden="true" />
       </div>
-      <div className="brand-name">enowx<span>·rag</span></div>
+      <div className="brand-name">D<span>-RAG</span></div>
     </div>
   )
 }

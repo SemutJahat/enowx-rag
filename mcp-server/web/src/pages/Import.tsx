@@ -235,7 +235,7 @@ function ImportPlan({ stage, server, models, onStarted }: {
   if (up.projects.length === 0) {
     return (
       <WarnBox title="No projects found in this file.">
-        Make sure it is an enowx-rag SQLite store (<span className="mono">rag.db</span>), not another database.
+        Make sure it is a D-RAG SQLite store (<span className="mono">rag.db</span>), not another database.
       </WarnBox>
     )
   }
@@ -396,7 +396,7 @@ function PushCard() {
         </p>
         <CopyBlock title="terminal" code={pushCmd(url, token)} secret={token || undefined} />
         <div className="field-hint">
-          Needs <span className="mono">enowx-rag</span> installed on that machine — see Connect for the install command.
+          Needs D-RAG (<span className="mono">enowx-rag</span>) installed on that machine — see Connect for the install command.
         </div>
       </div>
     </section>

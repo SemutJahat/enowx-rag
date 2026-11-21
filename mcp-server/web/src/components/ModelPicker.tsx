@@ -2,7 +2,7 @@
 // the model test result. Shared by Settings and the onboarding wizard.
 
 import { useState } from 'react'
-import { ArrowRight, Check, ChevronDown, ChevronRight, Info } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, Info } from 'lucide-react'
 import type { ModelInfo, ModelTestResponse, RerankInfo } from '../lib/api'
 import { estimateCost, estimateTokens, formatMTok, formatNumber, formatPrice, formatTokens, formatUSD } from '../lib/format'
 import { Badge, EnvLock, SuccessBox, TestResultRow, WarnBox } from './ui'
@@ -22,6 +22,25 @@ function Spec({ k, v }: { k: string; v: string }) {
   )
 }
 
+/**
+ * Collapsed view of a model list: no deprecated models and at most `limit`
+ * rows, but the selected and current models always stay visible.
+ */
+function collapse<T extends { id: string; status: string }>(list: T[], keep: (id: string) => boolean, limit?: number): T[] {
+  const base = list.filter((m) => m.status !== 'deprecated' || keep(m.id))
+  return limit ? base.filter((m, i) => i < limit || keep(m.id)) : base
+}
+
+function ExpandToggle({ expanded, hidden, noun, onToggle }: { expanded: boolean; hidden: number; noun: string; onToggle: () => void }) {
+  if (!expanded && hidden === 0) return null
+  return (
+    <button type="button" className="link-btn expand-toggle" onClick={onToggle}>
+      {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+      {expanded ? 'Show fewer' : `Show ${hidden} ${noun}${hidden === 1 ? '' : 's'}`}
+    </button>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Embedding model picker
 // ---------------------------------------------------------------------------
@@ -38,14 +57,14 @@ interface EmbedPickerProps {
   lockedModel?: boolean
   lockedDim?: boolean
   disabled?: boolean
+  /** Rows shown before "Show more" (deprecated models are always folded away). */
+  limit?: number
 }
 
-export function EmbedModelPicker({ models, model, dim, onChange, current, compatNote, lockedModel, lockedDim, disabled }: EmbedPickerProps) {
-  const [showOld, setShowOld] = useState(false)
+export function EmbedModelPicker({ models, model, dim, onChange, current, compatNote, lockedModel, lockedDim, disabled, limit }: EmbedPickerProps) {
+  const [expanded, setExpanded] = useState(false)
   const selected = models.find((m) => m.id === model)
-  const visible = models.filter(
-    (m) => showOld || m.status !== 'deprecated' || m.id === model || m.id === current?.model,
-  )
+  const visible = expanded ? models : collapse(models, (id) => id === model || id === current?.model, limit)
   const hiddenCount = models.length - visible.length
   const pickDisabled = disabled || lockedModel
 
@@ -97,11 +116,12 @@ export function EmbedModelPicker({ models, model, dim, onChange, current, compat
           )
         })}
       </div>
-      {hiddenCount > 0 && (
-        <button type="button" className="link-btn" onClick={() => setShowOld(true)}>
-          <ChevronDown size={13} /> Show {hiddenCount} deprecated model{hiddenCount === 1 ? '' : 's'}
-        </button>
-      )}
+      <ExpandToggle
+        expanded={expanded}
+        hidden={hiddenCount}
+        noun={limit ? 'more model' : 'deprecated model'}
+        onToggle={() => setExpanded((v) => !v)}
+      />
 
       {selected && (
         <div className="field dim-field">
@@ -154,16 +174,20 @@ interface RerankPickerProps {
   current?: string
   locked?: boolean
   disabled?: boolean
+  /** Models shown before "Show more"; without it every model is listed. */
+  limit?: number
 }
 
-export function RerankPicker({ models, value, onChange, current, locked, disabled }: RerankPickerProps) {
+export function RerankPicker({ models, value, onChange, current, locked, disabled, limit }: RerankPickerProps) {
+  const [expanded, setExpanded] = useState(false)
   const off = value === ''
   const block = disabled || locked
+  const visible = expanded || !limit ? models : collapse(models, (id) => id === value || id === current, limit)
   return (
     <div className="model-picker">
       {locked && <div className="lock-line"><EnvLock settingKey="reranker_model" /></div>}
       <div className="model-list" role="radiogroup" aria-label="Reranker">
-        {models.map((m) => {
+        {visible.map((m) => {
           const isSel = m.id === value
           return (
             <button
@@ -214,6 +238,12 @@ export function RerankPicker({ models, value, onChange, current, locked, disable
           </span>
         </button>
       </div>
+      <ExpandToggle
+        expanded={expanded}
+        hidden={models.length - visible.length}
+        noun="more model"
+        onToggle={() => setExpanded((v) => !v)}
+      />
       <div className="field-hint">
         The reranker re-scores the top candidates of every search. It only costs tokens at query time, so switching it never re-embeds anything.
       </div>

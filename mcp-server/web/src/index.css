@@ -160,6 +160,17 @@
   font-size: 11.5px;
 }
 
+.proj-more {
+  color: var(--text-faint);
+  font-size: 12.5px;
+}
+
+.proj-more svg {
+  flex: none;
+  width: 13px;
+  margin: 0 -3px 0 -3px;
+}
+
 .sidebar-foot {
   margin-top: auto;
   padding-top: 12px;
@@ -1901,7 +1912,7 @@ button.pcard { background: var(--bg); color: var(--text); }
 .success-box b { font-weight: 600; }
 
 /* ----- System status cards ----- */
-.sys-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.sys-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .sys-card {
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2120,6 +2131,10 @@ button.pcard { background: var(--bg); color: var(--text); }
 .chip-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .chip-btn.active { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
 .settings-section { scroll-margin-top: 12px; flex: none; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; align-items: stretch; }
+.models-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 22px; align-items: start; }
+.models-col { min-width: 0; }
+.expand-toggle { align-self: flex-start; }
 .current-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; padding: 2px 0 8px; }
 .current-line .mono { font-size: 12.5px; }
 .key-input-row { display: flex; gap: 8px; align-items: stretch; }
@@ -2186,6 +2201,10 @@ button.pcard { background: var(--bg); color: var(--text); }
 .cstep-title { font-size: 13.5px; font-weight: 600; }
 .cstep-desc { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; margin: 2px 0 8px; }
 .cstep-desc b { color: var(--text); }
+/* Heading, text and code line up across the two columns. */
+.connect-configs { grid-template-rows: auto auto 1fr; column-gap: 18px; row-gap: 0; }
+.connect-config { display: grid; grid-row: span 3; grid-template-rows: subgrid; min-width: 0; align-content: start; }
+.connect-config .code-block { align-self: start; }
 .flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; margin: 4px 0 14px; }
 .flow-step { border: 1px solid var(--border); border-radius: 9px; background: var(--bg); padding: 12px 13px; }
 .flow-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
@@ -2240,7 +2259,7 @@ button.pcard { background: var(--bg); color: var(--text); }
 
 /* ----- Responsive ----- */
 @media (max-width: 1280px) {
-  .sys-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sys-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis.kpis-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -2261,7 +2280,7 @@ button.pcard { background: var(--bg); color: var(--text); }
   .docs-nav { position: static; flex-direction: row; flex-wrap: wrap; }
   .nav-close { display: grid; width: 28px; height: 28px; }
   .menu-btn { display: grid; flex: none; }
-  .grid-2, .grid-2-1 { grid-template-columns: 1fr; }
+  .grid-2, .grid-2-1, .settings-grid, .models-grid { grid-template-columns: 1fr; }
   .sys-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis, .kpis.kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flow { grid-template-columns: 1fr; }

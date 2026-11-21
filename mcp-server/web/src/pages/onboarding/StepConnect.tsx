@@ -45,7 +45,7 @@ export function StepConnect({ env, onNext, outcome }: StepProps & { outcome: App
         )}
 
         <p style={{ marginTop: 14 }}>
-          Run these on each laptop or workstation. Your agent then talks to the local <span className="mono">enowx-rag</span>, which
+          Run these on each laptop or workstation. Your agent then talks to the local D-RAG client, which
           scans files on that machine and uses this server for embedding, storage and reranking.
         </p>
         <ClientModeExplainer />

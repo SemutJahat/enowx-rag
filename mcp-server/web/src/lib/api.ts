@@ -132,7 +132,7 @@ function errorFrom(status: number, text: string, header: (name: string) => strin
 function proxyProblem(status: number, header: (name: string) => string | null): { message: string; hint?: string } {
   const rayHeader = header('cf-ray')
   const cf = !!rayHeader || (header('server') || '').toLowerCase() === 'cloudflare'
-  const who = cf ? 'Cloudflare' : 'A proxy in front of enowx-rag'
+  const who = cf ? 'Cloudflare' : 'A proxy in front of D-RAG'
   const ray = rayHeader ? ` Ray ID ${rayHeader.split('-')[0]}.` : ''
   const origin: Record<number, string> = {
     520: 'the server sent an empty or invalid answer',
@@ -145,7 +145,7 @@ function proxyProblem(status: number, header: (name: string) => string | null): 
     530: 'Cloudflare cannot reach the server (DNS record missing?)',
   }
   if (cf && origin[status]) {
-    return { message: `Cloudflare could not reach enowx-rag (HTTP ${status})`, hint: `${origin[status]}.${ray}` }
+    return { message: `Cloudflare could not reach D-RAG (HTTP ${status})`, hint: `${origin[status]}.${ray}` }
   }
   switch (status) {
     case 413:
@@ -155,7 +155,7 @@ function proxyProblem(status: number, header: (name: string) => string | null): 
       }
     case 403:
       return {
-        message: `${who} blocked the request before it reached enowx-rag (HTTP 403)`,
+        message: `${who} blocked the request before it reached D-RAG (HTTP 403)`,
         hint: `Not a token problem: check the WAF/firewall rules, IP allowlists and bot protection for this hostname.${ray}`,
       }
     case 429:
@@ -164,11 +164,11 @@ function proxyProblem(status: number, header: (name: string) => string | null): 
     case 503:
     case 504:
       return {
-        message: `enowx-rag is not answering behind the proxy (HTTP ${status})`,
+        message: `D-RAG is not answering behind the proxy (HTTP ${status})`,
         hint: `It may be restarting or down — check the container logs.${ray}`,
       }
   }
-  return { message: `HTTP ${status}`, hint: `${who} answered with a page instead of enowx-rag’s JSON.${ray}` }
+  return { message: `HTTP ${status}`, hint: `${who} answered with a page instead of D-RAG’s JSON.${ray}` }
 }
 
 // ---------------------------------------------------------------------------
@@ -602,7 +602,7 @@ function xhrSend<T>(
           resolve((xhr.responseText ? JSON.parse(xhr.responseText) : undefined) as T)
         } catch {
           reject(new ApiError('The server answered with a page instead of JSON', xhr.status,
-            'A login page or another site sits in front of enowx-rag.', { proxy: true }))
+            'A login page or another site sits in front of D-RAG.', { proxy: true }))
         }
         return
       }

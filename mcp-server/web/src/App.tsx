@@ -1,9 +1,10 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Loader2, RotateCcw, WifiOff } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { Topbar } from './components/Topbar'
 import { Login, Brand } from './components/Login'
 import { Overview } from './pages/Overview'
+import { Projects } from './pages/Projects'
 import { Chunks } from './pages/Chunks'
 import { Import } from './pages/Import'
 import { Connect } from './pages/Connect'
@@ -14,13 +15,15 @@ import { useTheme } from './lib/useTheme'
 import { api, ApiError, clearToken, getToken, UNAUTHORIZED_EVENT, type ProjectSummary } from './lib/api'
 import { EventsProvider, useEventListener } from './lib/sse'
 import { ServerStatusProvider } from './lib/server'
+import { byRecentActivity } from './lib/projects'
 
-export type Page = 'overview' | 'chunks' | 'import' | 'connect' | 'docs' | 'settings'
+export type Page = 'overview' | 'projects' | 'chunks' | 'import' | 'connect' | 'docs' | 'settings'
 
-export const PAGES: Page[] = ['overview', 'chunks', 'import', 'connect', 'docs', 'settings']
+export const PAGES: Page[] = ['overview', 'projects', 'chunks', 'import', 'connect', 'docs', 'settings']
 
 export const PAGE_LABELS: Record<Page, string> = {
   overview: 'Overview',
+  projects: 'Projects',
   chunks: 'Chunks',
   import: 'Import',
   connect: 'Connect',
@@ -252,12 +255,14 @@ function Dashboard({ theme, onToggleTheme, onSignOut, onRunWizard }: DashboardPr
     navigate('chunks')
   }, [navigate])
 
+  const recentProjects = useMemo(() => (projects ? byRecentActivity(projects) : null), [projects])
+
   return (
     <div className="app">
       <Sidebar
         page={page}
         onNavigate={navigate}
-        projects={projects ?? []}
+        projects={recentProjects ?? []}
         activeProject={activeProject}
         onSelectProject={openProject}
         open={navOpen}
@@ -273,8 +278,9 @@ function Dashboard({ theme, onToggleTheme, onSignOut, onRunWizard }: DashboardPr
           onOpenNav={() => setNavOpen(true)}
         />
         <div className="content">
-          {page === 'overview' && (
-            <Overview projects={projects} onRefreshProjects={refreshProjects} onNavigate={navigate} onOpenProject={openProject} />
+          {page === 'overview' && <Overview projects={projects} onRefreshProjects={refreshProjects} />}
+          {page === 'projects' && (
+            <Projects projects={recentProjects} onRefreshProjects={refreshProjects} onNavigate={navigate} onOpenProject={openProject} />
           )}
           {page === 'chunks' && (
             <Chunks

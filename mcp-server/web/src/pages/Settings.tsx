@@ -18,8 +18,8 @@ interface SettingsProps {
 type SaveFn = (patch: ConfigUpdate) => Promise<ConfigUpdateResponse>
 
 const SECTIONS: { id: string; label: string; icon: typeof Cpu }[] = [
-  { id: 'models', label: 'Models', icon: Cpu },
   { id: 'keys', label: 'API keys', icon: KeyRound },
+  { id: 'models', label: 'Models', icon: Cpu },
   { id: 'token', label: 'Admin token', icon: ShieldCheck },
   { id: 'autosync', label: 'Auto-sync', icon: Timer },
   { id: 'database', label: 'Database', icon: Database },
@@ -92,12 +92,14 @@ export function Settings({ onRunWizard }: SettingsProps) {
         !loadError && <Spinner label="Loading settings…" />
       ) : (
         <>
-          <ModelsSection server={server} config={config} models={models} envLocked={envLocked} save={save} restartNow={restartNow} />
           <KeysSection server={server} config={config} envLocked={envLocked} save={save} restartNow={restartNow} />
-          <TokenSection config={config} envLocked={envLocked} onChanged={reload} />
-          <AutoSyncSection server={server} config={config} envLocked={envLocked} save={save} restartNow={restartNow} />
-          <DatabaseSection server={server} config={config} envLocked={envLocked} save={save} restartNow={restartNow} />
-          <ServerSection server={server} restartNow={restartNow} onRunWizard={onRunWizard} />
+          <ModelsSection server={server} config={config} models={models} envLocked={envLocked} save={save} restartNow={restartNow} />
+          <div className="settings-grid">
+            <TokenSection config={config} envLocked={envLocked} onChanged={reload} />
+            <AutoSyncSection server={server} config={config} envLocked={envLocked} save={save} restartNow={restartNow} />
+            <DatabaseSection server={server} config={config} envLocked={envLocked} save={save} restartNow={restartNow} />
+            <ServerSection server={server} restartNow={restartNow} onRunWizard={onRunWizard} />
+          </div>
         </>
       )}
 
@@ -207,6 +209,9 @@ interface SectionProps {
 // Models
 // ---------------------------------------------------------------------------
 
+/** Models shown per list before "Show more". */
+const MODEL_LIST_LIMIT = 5
+
 function ModelsSection({ server, config, models, envLocked, save, restartNow }: SectionProps & { models: ModelsResponse | null }) {
   const current = { model: server.embedder.model, dim: server.embedder.dim }
   const currentRerank = server.reranker.enabled ? server.reranker.model : ''
@@ -272,46 +277,56 @@ function ModelsSection({ server, config, models, envLocked, save, restartNow }: 
         <Spinner label="Loading model catalog…" />
       ) : (
         <>
-          <div className="sub-head first">Embedding model</div>
-          {isVoyage ? (
-            <EmbedModelPicker
-              models={models.embedding}
-              model={model}
-              dim={dim}
-              onChange={(m, d) => {
-                setModel(m)
-                setDim(d)
-                setTest(null)
-              }}
-              current={current}
-              compatNote={models.compat_note}
-              lockedModel={lockedModel}
-              lockedDim={lockedDim}
-            />
-          ) : (
-            <div className="info-line">
-              This server embeds with <b className="mono">{server.embedder.type}</b> (<span className="mono">{server.embedder.model} · {server.embedder.dim}</span>).
-              The Voyage catalog applies when the embedder is <span className="mono">voyage</span> — re-run the setup wizard to switch.
+          <div className="models-grid">
+            <div className="models-col">
+              <div className="sub-head first">Embedding model</div>
+              {isVoyage ? (
+                <EmbedModelPicker
+                  models={models.embedding}
+                  model={model}
+                  dim={dim}
+                  onChange={(m, d) => {
+                    setModel(m)
+                    setDim(d)
+                    setTest(null)
+                  }}
+                  current={current}
+                  compatNote={models.compat_note}
+                  lockedModel={lockedModel}
+                  lockedDim={lockedDim}
+                  limit={MODEL_LIST_LIMIT}
+                />
+              ) : (
+                <div className="info-line">
+                  <span>
+                    This server embeds with <b className="mono">{server.embedder.type}</b> (<span className="mono">{server.embedder.model} · {server.embedder.dim}</span>).
+                    The Voyage catalog applies when the embedder is <span className="mono">voyage</span> — re-run the setup wizard to switch.
+                  </span>
+                </div>
+              )}
             </div>
-          )}
+
+            <div className="models-col">
+              <div className="sub-head first">Reranker</div>
+              <RerankPicker
+                models={models.rerank}
+                value={rerank}
+                onChange={(id) => {
+                  setRerank(id)
+                  setTest(null)
+                }}
+                current={currentRerank}
+                locked={lockedRerank}
+                limit={MODEL_LIST_LIMIT}
+              />
+              {!server.reranker.enabled && server.reranker.reason && (
+                <div className="field-hint">Currently off: {server.reranker.reason}</div>
+              )}
+            </div>
+          </div>
 
           {changedEmbed && (
             <ReembedImpact models={models.embedding} current={current} next={{ model, dim }} rows={rows} contentChars={server.content_chars} />
-          )}
-
-          <div className="sub-head">Reranker</div>
-          <RerankPicker
-            models={models.rerank}
-            value={rerank}
-            onChange={(id) => {
-              setRerank(id)
-              setTest(null)
-            }}
-            current={currentRerank}
-            locked={lockedRerank}
-          />
-          {!server.reranker.enabled && server.reranker.reason && (
-            <div className="field-hint">Currently off: {server.reranker.reason}</div>
           )}
 
           {testErr && <ErrorBox>{testErr}</ErrorBox>}
@@ -700,7 +715,7 @@ function DatabaseSection({ server, config, envLocked, save, restartNow }: Sectio
                 {testing ? <Loader2 size={14} className="spin" /> : <Zap size={14} />} Test
               </button>
             </div>
-            <div className="field-hint">The new database starts empty unless it already holds enowx-rag data. The password is never shown again after saving.</div>
+            <div className="field-hint">The new database starts empty unless it already holds D-RAG data. The password is never shown again after saving.</div>
             {testErr && <ErrorBox>{testErr}</ErrorBox>}
             {test && <TestResultRow label="PostgreSQL" detail="pgvector" result={test.vector_store} />}
             <div className="form-actions">

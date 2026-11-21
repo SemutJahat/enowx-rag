@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Database, Cpu, ListOrdered, ShieldCheck, ShieldAlert, Server as ServerIcon, RefreshCw, Plug, Upload, Inbox } from 'lucide-react'
-import type { Page } from '../App'
+import { Database, Cpu, ListOrdered, Server as ServerIcon, RefreshCw } from 'lucide-react'
 import { api, errorText, type MetricsResponse, type ProjectSummary, type ServerInfo } from '../lib/api'
 import { useEventListener, useEvents, useJobs } from '../lib/sse'
 import { useTick } from '../lib/server'
 import { formatBytes, formatDuration, formatMs, formatNumber, formatPrice, formatTokens, fullTime, relativeTime, formatVersion } from '../lib/format'
 import { ActivityFeed } from '../components/ActivityFeed'
 import { JobProgress } from '../components/JobProgress'
-import { ProjectsTable } from '../components/ProjectsTable'
 import { TimelineChart } from '../components/TimelineChart'
 import { Badge, ErrorBox, Spinner, WarnBox } from '../components/ui'
 
 interface OverviewProps {
   projects: ProjectSummary[] | null
   onRefreshProjects: () => void
-  onNavigate: (p: Page) => void
-  onOpenProject: (id: string) => void
 }
+
+const RECENT_QUERIES = 10
 
 const STORE_LABEL: Record<string, string> = {
   pgvector: 'PostgreSQL + pgvector',
@@ -28,7 +26,7 @@ const STORE_LABEL: Record<string, string> = {
 
 const SERVER_EVENTS = ['job_completed', 'job_failed', 'index_completed', 'project_deleted', 'documents_indexed', 'points_deleted', 'sync_reported']
 
-export function Overview({ projects, onRefreshProjects, onNavigate, onOpenProject }: OverviewProps) {
+export function Overview({ projects, onRefreshProjects }: OverviewProps) {
   const [server, setServer] = useState<ServerInfo | null>(null)
   const [serverError, setServerError] = useState('')
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null)
@@ -80,6 +78,7 @@ export function Overview({ projects, onRefreshProjects, onNavigate, onOpenProjec
   const reembedJob = running.find((j) => j.kind === 'reembed')
   const totalFiles = (projects || []).reduce((s, p) => s + (p.file_count || 0), 0)
   const chunks = server?.store.rows ?? (projects || []).reduce((s, p) => s + p.chunk_count, 0)
+  const recentQueries = (metrics?.recent_queries || []).slice(0, RECENT_QUERIES)
 
   return (
     <>
@@ -161,30 +160,6 @@ export function Overview({ projects, onRefreshProjects, onNavigate, onOpenProjec
         <BreakdownPanel metrics={metrics} />
       </div>
 
-      {/* Projects */}
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Projects</h2>
-          <span className="hint">{projects ? `${projects.length} on this server` : ''}</span>
-        </div>
-        <div className="panel-body flush">
-          {projects === null ? (
-            <div className="pad"><Spinner /></div>
-          ) : projects.length === 0 ? (
-            <div className="empty-state">
-              <Inbox size={28} />
-              <div><b>No projects yet.</b> Connect a machine — its agent indexes a project the first time it searches it.</div>
-              <div className="empty-actions">
-                <button className="btn primary" onClick={() => onNavigate('connect')}><Plug size={14} /> Connect a machine</button>
-                <button className="btn" onClick={() => onNavigate('import')}><Upload size={14} /> Import a rag.db</button>
-              </div>
-            </div>
-          ) : (
-            <ProjectsTable projects={projects} now={now} onOpenProject={onOpenProject} onChanged={refreshAll} />
-          )}
-        </div>
-      </section>
-
       <div className="grid-2">
         {/* Jobs */}
         <section className="panel">
@@ -222,12 +197,12 @@ export function Overview({ projects, onRefreshProjects, onNavigate, onOpenProjec
       <section className="panel">
         <div className="panel-head">
           <h2>Recent queries</h2>
-          <span className="hint">last 20</span>
+          <span className="hint">last {RECENT_QUERIES}</span>
         </div>
         <div className="panel-body flush">
           {!metrics ? (
             <div className="pad"><Spinner /></div>
-          ) : (metrics.recent_queries || []).length === 0 ? (
+          ) : recentQueries.length === 0 ? (
             <div className="panel-empty pad">
               No searches yet. They appear here when an agent calls <span className="mono">rag_retrieve_context</span> or <span className="mono">rag_semantic_search</span>.
             </div>
@@ -246,7 +221,7 @@ export function Overview({ projects, onRefreshProjects, onNavigate, onOpenProjec
                 </tr>
               </thead>
               <tbody>
-                {metrics.recent_queries.map((q, i) => (
+                {recentQueries.map((q, i) => (
                   <tr key={`${q.ts}-${i}`}>
                     <td data-label="When" className="faint nowrap" title={fullTime(q.ts)}>{relativeTime(q.ts, now)}</td>
                     <td data-label="Project" className="mono">{q.project}</td>
@@ -343,24 +318,6 @@ function SystemCards({ server }: { server: ServerInfo }) {
         )}
       </div>
 
-      <div className={`sys-card ${server.auth_required ? '' : 'warn'}`}>
-        <div className="sys-head">
-          {server.auth_required ? <ShieldCheck size={15} /> : <ShieldAlert size={15} />}
-          <span>Access</span>
-          <span className={`sys-state ${server.auth_required ? 'good' : 'warn'}`}>{server.auth_required ? 'token' : 'open'}</span>
-        </div>
-        <div className="sys-title">{server.auth_required ? 'Admin token required' : 'No admin token'}</div>
-        <div className="sys-target">
-          {server.auth_required
-            ? 'API, MCP endpoint and dashboard need the bearer token.'
-            : 'Anyone who can reach this server can use it. Set a token in Settings.'}
-        </div>
-        <div className="sys-rows">
-          <Row k="auto-sync" v={server.auto_sync.enabled ? <span className="mono">every {server.auto_sync.interval}</span> : 'off'} />
-          <Row k="jobs running" v={<span className="mono">{server.jobs_running}</span>} />
-        </div>
-      </div>
-
       <div className="sys-card">
         <div className="sys-head">
           <ServerIcon size={15} />
@@ -372,6 +329,7 @@ function SystemCards({ server }: { server: ServerInfo }) {
         <div className="sys-rows">
           <Row k="os" v={<span className="mono">{server.os}</span>} />
           <Row k="go" v={<span className="mono">{server.go_version}</span>} />
+          <Row k="auto-sync" v={server.auto_sync.enabled ? <span className="mono">every {server.auto_sync.interval}</span> : 'off'} />
         </div>
       </div>
     </div>

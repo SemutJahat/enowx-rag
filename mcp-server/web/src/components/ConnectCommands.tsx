@@ -63,8 +63,8 @@ export function ConnectCommands({ url, token, full = true, tokenWarning = true }
       <div className="cstep">
         <div className="cstep-num">1</div>
         <div className="cstep-body">
-          <div className="cstep-title">Install enowx-rag on the machine</div>
-          <div className="cstep-desc">Installs the enowx-rag binary. Skip if it is already installed.</div>
+          <div className="cstep-title">Install D-RAG on the machine</div>
+          <div className="cstep-desc">Installs the D-RAG binary (<span className="mono">enowx-rag</span>). Skip if it is already installed.</div>
           <CopyBlock title="terminal" code={INSTALL_CMD} />
         </div>
       </div>
@@ -94,21 +94,25 @@ export function ConnectCommands({ url, token, full = true, tokenWarning = true }
       )}
 
       {full && (
-        <>
-          <div className="sub-head">Manual MCP config (client mode)</div>
-          <div className="cstep-desc">
-            If you'd rather edit your agent's MCP config yourself, add this entry. It runs the local binary in client mode.
+        <div className="grid-2 connect-configs">
+          <div className="connect-config">
+            <div className="sub-head">Manual MCP config (client mode)</div>
+            <div className="cstep-desc">
+              If you'd rather edit your agent's MCP config yourself, add this entry. It runs the local binary in client mode.
+            </div>
+            <CopyBlock title="mcp.json" code={clientMcpJson(url, token)} secret={secret} revealed={reveal} onToggleReveal={toggle} />
           </div>
-          <CopyBlock title="mcp.json" code={clientMcpJson(url, token)} secret={secret} revealed={reveal} onToggleReveal={toggle} />
 
-          <div className="sub-head">Alternative: direct URL (no local binary)</div>
-          <div className="cstep-desc">
-            Agents that support remote MCP servers can talk to <span className="mono">{url}/mcp</span> directly.
-            <b> Limitation:</b> the server can't see your machine's files, so it can search existing memory but
-            <b> can't index or auto-sync local folders</b>. Use client mode for coding projects.
+          <div className="connect-config">
+            <div className="sub-head">Alternative: direct URL (no local binary)</div>
+            <div className="cstep-desc">
+              Agents that support remote MCP servers can talk to <span className="mono">{url}/mcp</span> directly.
+              <b> Limitation:</b> the server can't see your machine's files, so it can search existing memory but
+              <b> can't index or auto-sync local folders</b>. Use client mode for coding projects.
+            </div>
+            <CopyBlock title="mcp.json (remote)" code={directMcpJson(url, token)} secret={secret} revealed={reveal} onToggleReveal={toggle} />
           </div>
-          <CopyBlock title="mcp.json (remote)" code={directMcpJson(url, token)} secret={secret} revealed={reveal} onToggleReveal={toggle} />
-        </>
+        </div>
       )}
     </div>
   )
@@ -120,7 +124,7 @@ export function ClientModeExplainer() {
     <div className="flow">
       <div className="flow-step">
         <div className="flow-title">Your machine</div>
-        <div className="flow-desc">Runs <span className="mono">enowx-rag</span> in client mode: scans your project folders, chunks code locally and syncs changes. Files never need to live on the server.</div>
+        <div className="flow-desc">Runs D-RAG in client mode: scans your project folders, chunks code locally and syncs changes. Files never need to live on the server.</div>
       </div>
       <div className="flow-arrow" aria-hidden="true">→</div>
       <div className="flow-step">
